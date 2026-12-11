@@ -1,0 +1,20 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.vscode
+readme.md
+prompts.md
+Dockerfile
+docker-compose.yml
+docker-compose.yaml
+.dockerignore
+.env
+.env.*
+!.env.example
+
+# Modelo de entrenamiento
+modelo/
+*.pt
