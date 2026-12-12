@@ -104,3 +104,4 @@ modelo/UC3M-LP
 modelo/runs
 *.pt
 *.onnx
+!productor/modelo/best.onnx
