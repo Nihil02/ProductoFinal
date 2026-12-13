@@ -7,9 +7,9 @@ services:
     environment:
       - MODEL_PATH=/app/modelo/best.onnx
       # - CACHE_URL=cache:8081
-      # - BUFFER_URL=buffer:8083
+      - BUFFER_URL=http://consumidor:8083
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8082/health')"]
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8082/health')" ]
       interval: 5s
       timeout: 3s
       retries: 3
@@ -21,3 +21,24 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [ gpu ]
+    depends_on:
+      consumidor:
+        condition: service_healthy
+
+  consumidor:
+    build: ./consumidor
+    image: consumidor
+    shm_size: "512mb"
+    ports:
+      - "8083:8083"
+    environment:
+      - BUFFER_CAPACITY=32
+      - BUFFER_SIZE=524288
+      # - CACHE_URL=cache:8081
+      # - BUFFER_URL=buffer:8083
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8083/health')" ]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
