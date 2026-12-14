@@ -1,4 +1,20 @@
 services:
+  cache:
+    build: ./cache
+    image: cache
+    ports:
+      - "8081:8081"
+    environment:
+      - CACHE_CAPACITY=32
+      - CACHE_SLOT_SIZE=1048576
+      - PRODUCER_URL=http://productor:8082
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
   productor:
     build: ./productor
     image: productor
@@ -6,7 +22,7 @@ services:
       - "8082:8082"
     environment:
       - MODEL_PATH=/app/modelo/best.onnx
-      # - CACHE_URL=cache:8081
+      - CACHE_URL=http://cache:8081
       - BUFFER_URL=http://consumidor:8083
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8082/health')" ]
@@ -21,7 +37,9 @@ services:
             - driver: nvidia
               count: 1
               capabilities: [ gpu ]
-    depends_on:
+    depends_on:      
+      cache:
+        condition: service_healthy
       consumidor:
         condition: service_healthy
 
@@ -34,7 +52,7 @@ services:
     environment:
       - BUFFER_CAPACITY=32
       - BUFFER_SIZE=524288
-      # - CACHE_URL=cache:8081
+      - CACHE_URL=http://cache:8081
       # - BUFFER_URL=buffer:8083
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8083/health')" ]
@@ -42,3 +60,6 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+    depends_on:
+      cache:
+        condition: service_healthy
