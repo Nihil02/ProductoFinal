@@ -5,9 +5,10 @@ services:
     ports:
       - "8081:8081"
     environment:
-      - CACHE_CAPACITY=32
-      - CACHE_SLOT_SIZE=1048576
+      - CACHE_CAPACITY=${CACHE_CAPACITY:-32}
+      - CACHE_SLOT_SIZE=${CACHE_SLOT_SIZE:-1048576}
       - PRODUCER_URL=http://productor:8082
+      - PORT=8081
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]
       interval: 5s
@@ -21,7 +22,7 @@ services:
     ports:
       - "8082:8082"
     environment:
-      - MODEL_PATH=/app/modelo/best.onnx
+      - MODEL_PATH=${MODEL_PATH:-/app/modelo/best.onnx}
       - CACHE_URL=http://cache:8081
       - BUFFER_URL=http://consumidor:8083
     healthcheck:
@@ -46,12 +47,12 @@ services:
   consumidor:
     build: ./consumidor
     image: consumidor
-    shm_size: "512mb"
+    shm_size: "${SHM_SIZE:-512mb}"
     ports:
       - "8083:8083"
     environment:
-      - BUFFER_CAPACITY=32
-      - BUFFER_SIZE=524288
+      - BUFFER_CAPACITY=${BUFFER_CAPACITY:-32}
+      - BUFFER_SIZE=${BUFFER_SIZE:-524288}
       - CACHE_URL=http://cache:8081
       # - BUFFER_URL=buffer:8083
     healthcheck:

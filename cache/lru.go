@@ -14,6 +14,12 @@ type LRUCache struct {
 }
 
 func NewLRUCache(capacity, slotSize int) *LRUCache {
+	if capacity < 0 {
+		capacity = 0
+	}
+	if slotSize < 0 {
+		slotSize = 0
+	}
 	return &LRUCache{
 		capacity: capacity,
 		slotSize: slotSize,

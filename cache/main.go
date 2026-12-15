@@ -9,18 +9,41 @@ import (
 	"mime/multipart"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
 
+func getEnvInt(key string, defaultVal int) int {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return defaultVal
+	}
+	val, err := strconv.Atoi(raw)
+	if err != nil || val < 0 {
+		log.Printf("[Cache] Valor inválido para %s=%q, usando valor por defecto %d", key, raw, defaultVal)
+		return defaultVal
+	}
+	return val
+}
+
 func main() {
-	var cache Cache = NewLRUCache(32, 1024*1024)
+	capacity := getEnvInt("CACHE_CAPACITY", 32)
+	slotSize := getEnvInt("CACHE_SLOT_SIZE", 1024*1024)
+	var cache Cache = NewLRUCache(capacity, slotSize)
 	httpClient := &http.Client{Timeout: 30 * time.Second}
 
 	producerURL := strings.TrimRight(os.Getenv("PRODUCER_URL"), "/")
 	if producerURL == "" {
 		producerURL = "http://productor:8082"
 	}
+
+	port := strings.TrimSpace(os.Getenv("PORT"))
+	if port == "" {
+		port = "8081"
+	}
+
+	log.Printf("[Cache] Configuración: capacity=%d slot_size=%d producer=%s", capacity, slotSize, producerURL)
 
 	mux := http.NewServeMux()
 
@@ -125,8 +148,6 @@ func main() {
 			}
 		}
 	})
-
-	port := "8081"
 
 	log.Printf("[Cache] Escuchando en http://localhost:%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, mux))
