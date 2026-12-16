@@ -8,6 +8,8 @@ services:
       - CACHE_CAPACITY=${CACHE_CAPACITY:-32}
       - CACHE_SLOT_SIZE=${CACHE_SLOT_SIZE:-1048576}
       - PRODUCER_URL=http://productor:8082
+      - RECOGNIZER_IP=${RECOGNIZER_IP}
+      - RECOGNIZER_URL=${RECOGNIZER_IP:+http://${RECOGNIZER_IP}:8084/recognize}
       - PORT=8081
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]

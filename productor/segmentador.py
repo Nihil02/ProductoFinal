@@ -1,5 +1,6 @@
 import base64
 from pathlib import Path
+import threading
 
 import cv2
 import numpy as np
@@ -20,6 +21,10 @@ IOU_THRES = 0.7
 
 class Segmentador:
     def __init__(self):
+        # Precargar librerías dinámicas de CUDA/cuDNN instaladas vía pip (si aplica)
+        if hasattr(ort, "preload_dlls"):
+            ort.preload_dlls()
+
         # Escoger proveedores disponibles (De preferencia GPU, sino CPU)
         preferred = [
             "CUDAExecutionProvider",
@@ -32,6 +37,7 @@ class Segmentador:
         self.onnx_model = ort.InferenceSession(str(MODEL_PATH), providers=providers)
         self.input_name = self.onnx_model.get_inputs()[0].name
         self.providers = self.onnx_model.get_providers()
+        self._run_lock = threading.Lock()
 
         # Calentamiento del modelo
         dummy = np.zeros((1, 3, IMGSZ, IMGSZ), dtype=np.float32)
@@ -68,7 +74,8 @@ class Segmentador:
         # 3) Extracción de características multiescala mediante el backbone CNN (bloques C3k2 y SPPF)
         # 4) Fusión multiescala semántica y espacial mediante el neck FPN-PAN
         # 5) Predicción de cajas delimitadoras, confianza y máscaras.
-        preds, protos = self.onnx_model.run(None, {self.input_name: blob})
+        with self._run_lock:
+            preds, protos = self.onnx_model.run(None, {self.input_name: blob})
         preds, protos = preds[0].T, protos[0]  # pyright: ignore[reportIndexIssue]
 
         # 6) Postprocesamiento, descarte de predicciones con confianza menor a 0.25 y de cajas con IoU mayor a 0.7
